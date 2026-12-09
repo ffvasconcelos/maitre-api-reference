@@ -15,7 +15,9 @@ Alternatively, set `table_id`, `product_id`, and `order_id` in the environment t
 
 Requests that create or change resources mutate the selected API database. Choose requests deliberately; this collection is an interactive reference, not a fixture-resetting test suite. In particular, close and cancel are alternative lifecycle paths. No scripts send additional requests automatically.
 
-Order filters `table_id` and `status` are disabled by default. Enable either parameter in **Orders / List orders** when needed; the URL itself contains no duplicated query string.
+Product filters `name` and `active` are disabled by default. Enable `name` for a case-insensitive substring search, or set `active` to `true` or `false`. Enable both to combine them. When using the CLI, include enabled filters in the request URL.
+
+Order filters `table_id` and `status` are disabled by default. Enable either parameter in **Orders / List orders** when needed; when using the CLI, include enabled filters in the request URL.
 
 ## Request and response contracts
 
@@ -27,15 +29,16 @@ Each of the 15 request files includes saved request/response examples for its su
 - Product creation defaults to `active: true` and `description: null` when omitted.
 - `number`, `capacity`, and item `quantity` must be positive. Product names have a 150-character maximum, descriptions 250, and prices at most 10 digits with 2 decimal places. These are the current constraints, not additional validation rules introduced by this collection.
 - Adding order items expects a JSON array, not an object wrapping `items`; it returns the updated order with HTTP 201.
-- Order lists return summaries without `items`. Single-order and order mutation responses include items, product names, unit prices and computed subtotals.
-- Lists are arrays and may be empty; the current API has no pagination envelope.
+- The order list returns order summaries. Each summary omits its line items. Single-order and order mutation responses include items, product names, unit prices and computed subtotals.
+- Product and order lists return `{ "items": [], "page": 1, "size": 20, "total": 0 }`. Change the query parameters in the **Params** tab. `page` starts at 1, and `size` accepts 1–100. Results are newest first, with ID as a tie-breaker. `total` counts all matching records, including product and order filters. Pages beyond the available results return HTTP 200 with empty `items`.
+- The table list returns a JSON array without pagination.
 
 | Request | Success | Documented error outcomes |
 | --- | --- | --- |
 | `GET /health` | 200 | — |
 | `GET /health/db` | 200 | 503 |
 | `POST /products` | 201 | 422 |
-| `GET /products` | 200 | — |
+| `GET /products` | 200 | 422 |
 | `GET /products/{product_id}` | 200 | 404, 422 |
 | `POST /tables` | 201 | 409, 422 |
 | `GET /tables` | 200 | — |

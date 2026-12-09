@@ -4,7 +4,22 @@ info:
   seq: 2
 http:
   method: GET
-  url: '{{api}}/products'
+  url: '{{api}}/products?page=1&size=20'
+  params:
+  - name: page
+    value: '1'
+    type: query
+  - name: size
+    value: '20'
+    type: query
+  - name: name
+    value: coffee
+    type: query
+    disabled: true
+  - name: active
+    value: 'false'
+    type: query
+    disabled: true
   auth: inherit
 settings:
   encodeUrl: true
@@ -26,31 +41,129 @@ examples:
     body:
       type: json
       data: |-
-        [
-          {
-            "id": "f4eb300a-2679-49ce-b90e-df4b21c9c699",
-            "name": "Snickers",
-            "description": "Chocolate Snickers",
-            "price": "6.00",
-            "active": true,
-            "created_at": "2026-10-24T20:32:17.512704Z",
-            "updated_at": "2026-10-24T20:32:17.512704Z"
-          },
-          {
-            "id": "96b1afb1-6c7d-4957-851b-5c273c0f5763",
-            "name": "Inactive product",
-            "description": null,
-            "price": "2.00",
-            "active": false,
-            "created_at": "2026-10-24T20:32:17.515820Z",
-            "updated_at": "2026-10-24T20:32:17.515820Z"
-          }
-        ]
+        {
+          "items": [
+            {
+              "id": "96b1afb1-6c7d-4957-851b-5c273c0f5763",
+              "name": "Inactive product",
+              "description": null,
+              "price": "2.00",
+              "active": false,
+              "created_at": "2026-10-24T20:32:17.515820Z",
+              "updated_at": "2026-10-24T20:32:17.515820Z"
+            },
+            {
+              "id": "f4eb300a-2679-49ce-b90e-df4b21c9c699",
+              "name": "Snickers",
+              "description": "Chocolate Snickers",
+              "price": "6.00",
+              "active": true,
+              "created_at": "2026-10-24T20:32:17.512704Z",
+              "updated_at": "2026-10-24T20:32:17.512704Z"
+            }
+          ],
+          "page": 1,
+          "size": 20,
+          "total": 2
+        }
+- name: 422 - Invalid page size
+  request:
+    method: GET
+    url: '{{api}}/products?page=1&size=101'
+  response:
+    status: 422
+    statusText: Unprocessable Content
+    headers:
+    - name: content-type
+      value: application/json
+    body:
+      type: json
+      data: |-
+        {
+          "detail": [
+            {
+              "type": "less_than_equal",
+              "loc": [
+                "query",
+                "size"
+              ],
+              "msg": "Input should be less than or equal to 100",
+              "input": "101",
+              "ctx": {
+                "le": 100
+              }
+            }
+          ]
+        }
+- name: 200 - Inactive products matching a name fragment
+  request:
+    method: GET
+    url: '{{api}}/products?page=2&size=1&name=OfFe&active=false'
+  response:
+    status: 200
+    statusText: OK
+    headers:
+    - name: content-type
+      value: application/json
+    body:
+      type: json
+      data: |-
+        {
+          "items": [
+            {
+              "id": "0d239492-cde1-48e4-a234-cf01ded6b98a",
+              "name": "Dark Coffee",
+              "description": null,
+              "price": "2.00",
+              "active": false,
+              "created_at": "2026-12-09T13:32:47.098396Z",
+              "updated_at": "2026-12-09T13:32:47.098396Z"
+            }
+          ],
+          "page": 2,
+          "size": 1,
+          "total": 2
+        }
+- name: 422 - Invalid activity filter
+  request:
+    method: GET
+    url: '{{api}}/products?page=1&size=20&active=wrong'
+  response:
+    status: 422
+    statusText: Unprocessable Content
+    headers:
+    - name: content-type
+      value: application/json
+    body:
+      type: json
+      data: |-
+        {
+          "detail": [
+            {
+              "type": "bool_parsing",
+              "loc": [
+                "query",
+                "active"
+              ],
+              "msg": "Input should be a valid boolean, unable to interpret input",
+              "input": "wrong"
+            }
+          ]
+        }
 docs: |
   # List products
 
   Saved examples contain actual responses captured with TestClient and an isolated PostgreSQL database. IDs and timestamps are illustrative; use the maitre-local environment variables for live requests.
 
-  Documented HTTP statuses: 200.
+  Documented HTTP statuses: 200, 422.
 
   Domain errors use `{ "code": "stable_error_code", "detail": "message" }`. Validation errors (422) retain the native FastAPI `detail` array.
+
+  Pagination: page starts at 1 (default 1); size ranges from 1 to 100 (default 20).
+  The response contains items, page, size, and total. Results are newest first, with ID as a tie-breaker.
+  A page beyond the last result returns HTTP 200 with empty items and the matching total.
+
+  Enable name for a case-insensitive substring search. Characters such as % and _ are literal.
+  Enable active and set it to true or false to filter by activity status.
+  The filters can be combined and affect both items and total.
+  When using the CLI, include enabled filters in the request URL.
