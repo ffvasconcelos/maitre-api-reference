@@ -1,17 +1,31 @@
 name: maitre-local
 variables:
-- name: api
-  value: http://127.0.0.1:8000
-  description: Base URL for the running API.
-- name: table_number
-  value: '2'
-  description: Use an unused positive number when creating a table.
-- name: table_id
-  value: 00000000-0000-4000-8000-000000000000
-  description: Replace with an existing UUID, or create the resource to capture it at runtime.
-- name: product_id
-  value: 00000000-0000-4000-8000-000000000000
-  description: Replace with an existing UUID, or create the resource to capture it at runtime.
-- name: order_id
-  value: 00000000-0000-4000-8000-000000000000
-  description: Replace with an existing UUID, or create the resource to capture it at runtime.
+  - name: api
+    value: http://127.0.0.1:8000
+    description: Base URL for the running API.
+  - name: table_number
+    value: "2"
+    description: Use an unused positive number when creating a table.
+  - name: table_id
+    value: 00000000-0000-4000-8000-000000000000
+    description: Replace with an existing UUID, or create the resource to capture it at runtime.
+  - name: product_id
+    value: 00000000-0000-4000-8000-000000000000
+    description: Replace with an existing UUID, or create the resource to capture it at runtime.
+  - name: order_id
+    value: 00000000-0000-4000-8000-000000000000
+    description: Replace with an existing UUID, or create the resource to capture it at runtime.
+  - name: oauth
+    value: http://127.0.0.1:8080/realms/maitre
+    description: Keycloak issuer for the local maitre realm.
+  - name: new_username
+    value: teste2
+  - name: new_email
+    value: ""
+    description: Optional email for Users / Create user.
+  - name: new_role
+    value: waiter
+    description: One maitre-api client role (waiter, cashier or admin).
+  - secret: true
+    name: new_password
+    description: Set a unique password locally in Bruno. The test realm does not require a first-login change.

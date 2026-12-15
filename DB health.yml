@@ -5,7 +5,6 @@ info:
 http:
   method: GET
   url: '{{api}}/health/db'
-  auth: inherit
 settings:
   encodeUrl: true
   timeout: 0

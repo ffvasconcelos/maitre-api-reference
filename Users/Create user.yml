@@ -1,0 +1,39 @@
+info:
+  name: Create user
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: '{{api}}/users'
+  auth: inherit
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "username": "{{new_username}}",
+        "email": "{{new_email}}",
+        "password": "{{new_password}}",
+        "role": "{{new_role}}"
+      }
+settings:
+  followRedirects: false
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const username = bru.getEnvVar("new_username");
+        const email = (bru.getEnvVar("new_email") || "").trim();
+        const password = bru.getEnvVar("new_password");
+        const role = bru.getEnvVar("new_role");
+        if (!username || !password) throw new Error("Set new_username and secret new_password in maitre-local.");
+        if (!["waiter", "cashier", "admin"].includes(role)) throw new Error("Choose waiter, cashier or admin in new_role.");
+        req.setBody({username, password, role, ...(email ? {email} : {})});
+docs: |
+  Sign in as a maitre-api admin using the collection token.
+  Set new_username, new_password (secret) and new_role in the active environment.
+  Send once. A 201 creates the account with its role. Set new_email to include an email address or leave it blank to omit it.
+  A 403 means the caller lacks admin. A 409 means the username or email already exists.
+  A 503 means the API cannot use its Keycloak service account or the provider is unavailable.

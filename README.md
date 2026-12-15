@@ -7,9 +7,10 @@ A [Bruno](https://www.usebruno.com/) collection for [Maitre API](https://github.
 1. Run Maitre API and apply its database migrations.
 2. Open this repository with **Open Collection** in Bruno and select **maitre-local**.
 3. Set `api` if the API runs somewhere other than `http://127.0.0.1:8000`.
-4. Choose an unused positive `table_number`, then send **Products / Create product** and **Tables / Create**. Successful creates capture `product_id` and `table_id` as runtime variables.
-5. Send **Orders / Add order** to capture `order_id`, then get the order or add items.
-6. Close **or** cancel the open order. Both actions release its table; trying another mutation on that same order returns 409. Create another order to try the other terminal action.
+4. In the collection Auth tab, fetch an OAuth 2.0 token with **Get Access Token**. Sign in with a user assigned the `maitre-api` client role `admin` for the full walkthrough.
+5. Choose an unused positive `table_number`, then send **Products / Create product** and **Tables / Create**. Successful creates capture `product_id` and `table_id` as runtime variables.
+6. Send **Orders / Add order** to capture `order_id`, then get the order or add items.
+7. Close **or** cancel the open order. Both actions release its table; trying another mutation on that same order returns 409. Create another order to try the other terminal action.
 
 Alternatively, set `table_id`, `product_id`, and `order_id` in the environment to existing UUIDs. The supplied zero UUIDs are placeholders, not seeded records. Captured runtime values take precedence during the session. Repeated table creation with the same number returns 409.
 
@@ -19,9 +20,33 @@ Product filters `name` and `active` are disabled by default. Enable `name` for a
 
 Order filters `table_id` and `status` are disabled by default. Enable either parameter in **Orders / List orders** when needed; when using the CLI, include enabled filters in the request URL.
 
+## Authentication
+
+Run `uv run python scripts/setup_keycloak.py` in the API repository after starting local Keycloak. The collection uses the public client `maitre-bruno`, Authorization Code with PKCE S256, and callback `http://localhost:3000/callback`. The `oauth` variable must match the API issuer exactly, including the hostname. Keep credentials and tokens out of version control.
+
+Products, tables and orders inherit the collection access token. Both health checks are public. All three client roles (`waiter`, `cashier`, `admin`) can read resources, open orders and add items. Closing or canceling requires `cashier` or `admin`. Only `admin` can create products or tables. Fetch a new token after changing roles.
+
+For all protected requests, expect 401 for missing or invalid tokens, 403 for insufficient permissions, and 503 if the API cannot reach the signing key service when needed. The examples below focus on business outcomes.
+
+### Refreshing access
+
+Use the collection OAuth token for all business requests, including **Users**. On 401, renew the access token or sign in again if the refresh token has expired. On 403, check the assigned `maitre-api` role and obtain a fresh token after changes. The permission to register staff is the application role `admin`. No Keycloak administration token is needed. The two health checks remain public.
+
+## Users — current profile
+
+Use **Users → Get current user** with the collection token to call `GET /users/me`. Any staff role can inspect its own profile and Maitre roles. Missing profile fields return null. Get a fresh token to see recent changes.
+
+## Users — create an account through Maitre
+
+1. Run the API setup script described above and restart the API. In Bruno select **maitre-local**. Sign in on **collection → Auth** as a user with the `maitre-api` client role `admin`.
+2. Set `new_username`, optional `new_email`, a unique `new_password` (secret) and `new_role` (`waiter`, `cashier` or `admin`) in that environment.
+3. Send **Users → Create user** once. A 201 returns the ID, username, role and email when supplied. The account inherits its role through the matching Keycloak group. The test password stays valid after the first login. Clear the password in Bruno after use.
+
+A 401 requires a new token. For 403 check the caller's admin role. A 409 indicates a username or email conflict. An invalid email returns 422. A 503 can indicate missing service credentials. This route only creates users.
+
 ## Request and response contracts
 
-Each of the 15 request files includes saved request/response examples for its success and applicable error outcomes. Examples were captured from the API using TestClient and a disposable PostgreSQL database; UUIDs and timestamps are illustrative. Saved examples are independent snapshots, not a live seeded dataset. Inspect them in Bruno without sending requests. The DB health 503 example uses an injected failure and the fixed public error message.
+Each of the original 15 Maitre API request files includes saved request/response examples for its success and applicable error outcomes. Examples were captured from the API using TestClient and a disposable PostgreSQL database; UUIDs and timestamps are illustrative. Saved examples are independent snapshots, not a live seeded dataset. Inspect them in Bruno without sending requests. The DB health 503 example uses an injected failure and the fixed public error message.
 
 - JSON requests declare `Content-Type: application/json`.
 - UUIDs and timestamps are JSON strings. Decimal response fields (`price`, `unit_price`, `subtotal`) are JSON strings; request examples also use strings for prices.

@@ -5,6 +5,33 @@ info:
 config:
   proxy:
     inherit: true
+    config:
+      protocol: http
+      hostname: ""
+      port: ""
+      auth:
+        username: ""
+        password: ""
+      bypassProxy: ""
+
+request:
+  auth:
+    type: oauth2
+    flow: authorization_code
+    authorizationUrl: "{{oauth}}/protocol/openid-connect/auth"
+    accessTokenUrl: "{{oauth}}/protocol/openid-connect/token"
+    callbackUrl: http://localhost:3000/callback
+    credentials:
+      clientId: maitre-bruno
+      placement: body
+    scope: openid profile email
+    pkce:
+      method: S256
+    tokenConfig:
+      id: credentials
+      placement:
+        header: Bearer
+      source: access_token
 bundled: false
 extensions:
   bruno:
